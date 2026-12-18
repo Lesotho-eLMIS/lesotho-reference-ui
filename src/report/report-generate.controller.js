@@ -123,12 +123,72 @@
                     reportUrlFactory.buildUrl(
                         vm.report.$module,
                         vm.report,
-                        vm.selectedParamsOptions,
+                        encodeParams(
+                            vm.selectedParamsOptions
+                        ),
                         vm.format
                     )
                 ),
                 '_blank'
             );
+        }
+
+        /**
+         * Prepares the selected values for the report URL.
+         *
+         * reportUrlFactory.buildUrl puts each value into the URL as it is,
+         * so the values are encoded here:
+         *   - a multi-select (array) is joined with '|', the separator the
+         *     reports split on (e.g. ARV|Essential Medicines); an empty
+         *     multi-select is left out, which means "all";
+         *   - text values are URL-encoded, so '|', '&', '#' or '+' in a
+         *     name cannot break the URL (the server decodes them again).
+         */
+        function encodeParams(selectedParams) {
+
+            var encoded = {};
+
+            angular.forEach(
+                selectedParams,
+                function(value, name) {
+
+                    if (angular.isArray(value)) {
+
+                        value = value.length ?
+                            value.join('|') :
+                            undefined;
+                    }
+
+                    encoded[name] = angular.isString(value) ?
+                        encodeURIComponent(value) :
+                        value;
+                }
+            );
+
+            return encoded;
+        }
+
+        /**
+         * Tells whether the report shows a parameter as a multi-select.
+         */
+        function isMultiselect(parameterName) {
+
+            var multiselect = false;
+
+            angular.forEach(
+                vm.report.templateParameters,
+                function(parameter) {
+
+                    if (
+                        parameter.name === parameterName &&
+                        parameter.description === 'multipleselect'
+                    ) {
+                        multiselect = true;
+                    }
+                }
+            );
+
+            return multiselect;
         }
 
         /**
@@ -311,7 +371,8 @@
             /*
              * Clear Facility whenever District changes.
              */
-            vm.selectedParamsOptions.facility = null;
+            vm.selectedParamsOptions.facility =
+                isMultiselect('facility') ? [] : null;
 
             var districtName =
                 getSelectedDistrictName(
@@ -439,6 +500,71 @@
 
                 if (element.data('select2')) {
                     element.select2('destroy');
+                }
+
+                /*
+                 * Multi-select: the list stays open so several items
+                 * can be ticked in a row, and closing it never adds the
+                 * highlighted item by accident.
+                 */
+                if (element.prop('multiple')) {
+
+                    /*
+                     * Same width as the other fields (a multi-select would
+                     * otherwise grow with its longest option name).
+                     */
+                    var fieldWidth = element
+                        .closest('form')
+                        .find('input[type=date], input[type=text]')
+                        .filter(':visible')
+                        .first()
+                        .outerWidth();
+
+                    element.select2({
+
+                        width: fieldWidth ?
+                            fieldWidth + 'px' :
+                            'resolve',
+
+                        allowClear: true,
+
+                        closeOnSelect: false,
+
+                        selectOnClose: false,
+
+                        placeholder:
+                            element.prop('disabled') ?
+                                'Choose a district first' :
+                                'All (click to choose one or more)',
+
+                        language: {
+
+                            noResults: function() {
+
+                                return messageService.get(
+                                    'openlmisForm.selectNoResults'
+                                );
+                            }
+                        }
+                    });
+
+                    var container = element.next('.select2-container');
+
+                    /* styling hook, see _report-generate.scss */
+                    container.addClass('report-multiselect');
+
+                    /*
+                     * OpenLMIS sets "width: auto !important" on every Select2
+                     * box, which lets long tags stretch it sideways. An inline
+                     * !important width is the only thing that beats it.
+                     */
+                    if (fieldWidth && container.length) {
+                        container[0].style.setProperty(
+                            'width', fieldWidth + 'px', 'important'
+                        );
+                    }
+
+                    return;
                 }
 
                 element.select2({
