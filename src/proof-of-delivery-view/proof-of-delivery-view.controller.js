@@ -126,6 +126,44 @@
             vm.vvmStatuses = VVM_STATUS;
             vm.showVvmColumn = proofOfDelivery.hasProductsUseVvmStatus();
             vm.canEdit = canEdit;
+
+            // [eLMIS Lesotho] ELM-37: pre-fill Quantity Accepted with Quantity Shipped on editable PODs
+            if (vm.canEdit) {
+                prefillQuantityAccepted(vm.proofOfDelivery.lineItems);
+            }
+        }
+
+        /**
+         * @ngdoc method
+         * @methodOf proof-of-delivery-view.controller:ProofOfDeliveryViewController
+         * @name prefillQuantityAccepted
+         *
+         * @description
+         * [eLMIS Lesotho] ELM-37: sets Quantity Accepted to Quantity Shipped for every line item
+         * that has no accepted quantity yet. Values already entered (including 0) are kept, so a
+         * saved draft is never overwritten. Users only edit lines where stock differs.
+         *
+         * @param {Array} lineItems the Proof of Delivery line items
+         */
+        function prefillQuantityAccepted(lineItems) {
+            if (!lineItems) {
+                return;
+            }
+
+            lineItems.forEach(function(lineItem) {
+                var hasAcceptedQuantity = lineItem.quantityAccepted !== undefined &&
+                        lineItem.quantityAccepted !== null,
+                    hasShippedQuantity = lineItem.quantityShipped !== undefined &&
+                        lineItem.quantityShipped !== null;
+
+                if (!hasAcceptedQuantity && hasShippedQuantity) {
+                    lineItem.quantityAccepted = lineItem.quantityShipped;
+
+                    if (typeof lineItem.updateQuantityRejected === 'function') {
+                        lineItem.updateQuantityRejected();
+                    }
+                }
+            });
         }
 
         /**
