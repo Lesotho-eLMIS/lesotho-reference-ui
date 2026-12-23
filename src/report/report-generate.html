@@ -47,6 +47,80 @@
         ng-if="
             parameter.description != 'datepickers' &&
             parameter.description != 'booleanSelect' &&
+            parameter.description != 'multipleselect' &&
+            (
+                vm.paramsOptions[
+                    parameter.name
+                ].length > 0 ||
+
+                parameter.dependencies.length > 0 ||
+
+                parameter.name == 'facility'
+            )
+        "
+
+        ng-model="
+            vm.selectedParamsOptions[
+                parameter.name
+            ]
+        "
+
+        ng-disabled="
+            (
+                parameter.name == 'facility' &&
+                !vm.selectedParamsOptions.district
+            ) ||
+            (
+                parameter.name != 'facility' &&
+                vm.paramsOptions[
+                    parameter.name
+                ].length == 0
+            )
+        "
+
+        ng-options="
+            option.value as option.name
+            for option in
+            vm.paramsOptions[
+                parameter.name
+            ]
+        "
+
+        ng-required="
+            {{parameter.required}}
+        "
+
+        aria-labelledby="infolabelForSelect"
+
+        ng-init="
+            vm.reinitializeSelect(
+                parameter.name
+            )
+        ">
+
+    </select>
+
+
+    <!--
+        Multi Select.
+
+        Used when the report marks the parameter as
+        <parameterDescription>multipleselect</parameterDescription>
+        (facility, program, product, ...). Several values can be
+        chosen; nothing chosen means all. The values are sent to the
+        report joined with '|', e.g. program=ARV|Essential Medicines.
+    -->
+    <select
+        id="{{parameter.name}}"
+
+        multiple
+
+        report-multiselect
+
+        no-placeholder
+
+        ng-if="
+            parameter.description == 'multipleselect' &&
             (
                 vm.paramsOptions[
                     parameter.name
