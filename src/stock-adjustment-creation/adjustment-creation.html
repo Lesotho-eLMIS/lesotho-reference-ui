@@ -173,7 +173,7 @@
                     <td ng-if="vm.showDeliveryNoteAttributes"><input ng-model="lineItem.deliveryNoteQuantity"
                         class="form-control" type="number" style="width: 50px;" min="0" step="1"
                         oninput="validity.valid||(value='');" ng-change="vm.validateQuantity(lineItem)"
-                        ng-show="lineItem.assignment.name.includes('NDSO')" required>
+                        ng-show="vm.showDeliveryNoteFields(lineItem)" required>
                 </td>
 
                     <td class="digit-cell" openlmis-invalid="{{lineItem.$errors.quantityInvalid}}">
@@ -192,13 +192,13 @@
                             type="text" inputmode="decimal" style="width: 50px;"
                             ng-model="lineItem.unitPrice"
                             ng-change="vm.validateUnitPrice(lineItem)"
-                            ng-show="lineItem.assignment.name.includes('NDSO')"
+                            ng-show="vm.showDeliveryNoteFields(lineItem)"
                             oninput="this.value=this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
                             openlmis-invalid="{{lineItem.$errors.unitPriceInvalid ? lineItem.$errors.unitPriceInvalid : ''}}"></td>
                     <td ng-if="vm.showDeliveryNoteAttributes" ng-hide="vm.FromSupplier"><input type="text" readonly
                             style="width: 85px;"
                             value="{{ (lineItem.quantityInPacks*lineItem.unitPrice) || 0 | openlmisCurrency}}"
-                            ng-show="lineItem.assignment.name.includes('NDSO')" /></td>
+                            ng-show="vm.showDeliveryNoteFields(lineItem)" /></td>
                     <td ng-if="vm.showVVMStatusColumn">
                         <select ng-if="lineItem.orderable.extraData.useVVM == 'true'" ng-model="lineItem.vvmStatus"
                             ng-options="status as vm.getStatusDisplay(status) for status in vm.vvmStatuses"
@@ -207,7 +207,7 @@
                     </td>
 
                     <td ng-if="vm.showDeliveryNoteAttributes">
-                        <button ng-show="lineItem.assignment.name.includes('NDSO')"
+                        <button ng-show="vm.showDeliveryNoteFields(lineItem)"
                             type="button" class="primary" ng-click="vm.addDiscrepancyOnModal(lineItem.timestamp)"><b>+
                             </b>Add</button>
                     </td>

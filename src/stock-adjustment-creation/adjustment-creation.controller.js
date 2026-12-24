@@ -92,6 +92,7 @@
     vm.discrepancyOptions = ["Wrong Item", "Wrong Quantity", "Defective Item", "Missing Item", "More..."];
     vm.rejectionReasons = []; // To Store Shipment rejection Reasons
     vm.FromSupplier = false;
+    vm.showDeliveryNoteFields = showDeliveryNoteFields;
     vm.hideColumns = function () {
       vm.addedLineItems[0].assignment.name
       vm.UPrice = $scope.lineItem.assignment.name;
@@ -985,6 +986,24 @@
         vm.srcDstAssignments = vm.srcDstAssignments.filter(item => item.type && item.type.name !== "Unserviceable");
       }
       return vm.srcDstAssignments;
+    }
+
+    /**
+     * ELM-35: delivery note quantity, unit price, amount and discrepancies are shown when
+     * receiving from a warehouse-type facility (NDSO and the suppliers/wholesalers).
+     * "suppliers" is resolved by the receive route as all facilities of type "warehouse".
+     */
+    function showDeliveryNoteFields(lineItem) {
+      var assignment = lineItem && lineItem.assignment;
+      if (!assignment) {
+        return false;
+      }
+      // Valid sources carry the facility id in node.referenceId; suppliers merged in by
+      // filterFacilities() are plain facility objects with the id directly on them.
+      var facilityId = assignment.node ? assignment.node.referenceId : assignment.id;
+      return (suppliers || []).some(function(supplier) {
+        return supplier.id === facilityId;
+      });
     }
 
     function onInit() {
